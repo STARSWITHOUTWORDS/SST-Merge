@@ -1,15 +1,12 @@
-"""Exact conversion between FusionBench (HF ``CLIPVisionModel``) checkpoints and
+"""Conversion between FusionBench (HF ``CLIPVisionModel``) checkpoints and
 open_clip ``ImageEncoder`` state dicts.
 
-Why this bridge is required for reproduction: SST tracks each 2-D weight matrix in
-its own subspace. In the open_clip layout the attention projection is a single
-concatenated ``in_proj`` matrix (``3d x d``), whereas HF stores separate q/k/v
-matrices (``d x d`` each). The paper's numbers were produced in the open_clip
-layout, so experts must be converted to that layout before merging. Every tensor
-is a pure rename except q/k/v, which are concatenated into ``in_proj`` (and split
-back); ``visual.proj`` is not present in ``CLIPVisionModel`` (FusionBench
-fine-tunes the vision tower only) and is taken from the template, i.e. its task
-vector is exactly zero -- matching the released experts.
+SST operates on the open_clip layout, where the attention projection is a single
+concatenated ``in_proj`` matrix (``3d x d``); HF stores separate q/k/v matrices
+(``d x d`` each), so experts are converted before merging. Every tensor is a pure
+rename except q/k/v, which are concatenated into ``in_proj`` (and split back).
+``visual.proj`` is absent from ``CLIPVisionModel`` (FusionBench fine-tunes the
+vision tower only) and is taken from the template, leaving its task vector zero.
 """
 
 from __future__ import annotations

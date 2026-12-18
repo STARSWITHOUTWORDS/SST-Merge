@@ -29,10 +29,6 @@ At inference the per-task vector is reconstructed data-free in closed form::
 
 where ``β_c`` is a per-layer coefficient shared by all tasks, obtained as the
 closed-form least-squares solution clipped to ``[β_0, β_max]``.
-
-This single class is the flattened, production path of the staged research
-implementation (adaptive rank + null-space residual + pooled LSE ``β_c``); every
-numeric operation mirrors that path so the two are bit-for-bit equivalent.
 """
 
 from __future__ import annotations
@@ -125,9 +121,7 @@ class SST(ContinualMerger):
     def default_alpha(self) -> float:
         return 1.0
 
-    # ------------------------------------------------------------------
-    #  Rank schedule
-    # ------------------------------------------------------------------
+    # Rank schedule
     def _provisional_rank(self, min_dim: int) -> int:
         """Rank used before the schedule is frozen: ``⌊min_dim / max(8, T)⌋``.
 
@@ -196,9 +190,7 @@ class SST(ContinualMerger):
     def _rank_of(self, key: str, min_dim: int) -> int:
         return self._layer_rank.get(key, self._provisional_rank(min_dim))
 
-    # ------------------------------------------------------------------
-    #  Streaming update
-    # ------------------------------------------------------------------
+    # Streaming update
     def add_task(self, task_vector, **kwargs) -> None:
         self._svd_cache.clear()
         self._beta_cache.clear()
@@ -285,9 +277,7 @@ class SST(ContinualMerger):
         Us, sig, Vs = torch.linalg.svd(perp, full_matrices=False)
         return Us[:, :s].cpu(), sig[:s].cpu(), Vs[:s, :].cpu()
 
-    # ------------------------------------------------------------------
-    #  Reconstruction
-    # ------------------------------------------------------------------
+    # Reconstruction
     def _reconstruct(self, key: str, task_idx: int) -> torch.Tensor:
         """``U W_t Vᵀ`` in the current basis (pad/truncate for rank changes)."""
         W = self._state_matrices[key][task_idx].to(self.device)
@@ -370,8 +360,6 @@ class SST(ContinualMerger):
                 result[key] = out
         return result
 
-    # ------------------------------------------------------------------
-    #  Diagnostics
-    # ------------------------------------------------------------------
+    # Diagnostics
     def rank_diag_summary(self) -> Dict[str, Any]:
         return dict(self._rank_diag)

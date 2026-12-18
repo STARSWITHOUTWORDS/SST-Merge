@@ -18,13 +18,10 @@ OPENCLIP_ARCH = {"ViT-B-32": "ViT-B-32", "ViT-B-16": "ViT-B-16", "ViT-L-14": "Vi
 
 
 def load_template(model: str) -> Dict[str, torch.Tensor]:
-    """OpenAI-pretrained CLIP state dict in ImageEncoder (``model.*``) layout.
+    """OpenAI-pretrained CLIP vision encoder state dict in ``model.*`` layout.
 
-    The text *transformer* tower (``model.transformer.*``) is dropped, matching
-    the image-encoder checkpoints used to produce the paper's numbers. This is
-    essential for exact reproduction: were the text tower kept, its 2-D weight
-    matrices would be tracked as spurious subspace layers and would perturb the
-    global rank budget shared across tracked layers.
+    Only the vision tower is merged, so the text transformer
+    (``model.transformer.*``) is excluded and its weights are left untouched.
     """
     import open_clip
 

@@ -61,8 +61,8 @@ solution clipped to `[β_0, β_max]`.
 ## Main results (FusionBench protocol)
 
 Final average accuracy (%) and backward transfer (BWT, pp), mean over 10 arrival orders (seeds 42–51),
-on CLIP ViT backbones with task streams of length `K ∈ {8, 14, 20}`. These three rows are the ones this
-repository reproduces end-to-end; the full comparison against prior work is in the paper.
+on CLIP ViT backbones with task streams of length `K ∈ {8, 14, 20}`. These three rows are the methods
+run with this repository; the full comparison against prior work is in the paper.
 
 | ACC (%) | B/32 · K=8/14/20 | B/16 · K=8/14/20 | L/14 · K=8/14/20 |
 |---|---|---|---|
@@ -163,8 +163,8 @@ tests/                self-contained functional tests
   fixed in `configs/orderings.json`.
 - **Protocol:** FusionBench `tanganke` experts, TALL20 test sets, FusionBench zero-shot heads;
   deterministic evaluation (batch 128, no shuffle), so `--num-workers` affects speed only, never the
-  numbers. SST tracks weights in the open_clip layout (attention q/k/v concatenated into `in_proj`), so
-  experts are converted before merging — this layout is required to reproduce the reported numbers.
+  numbers. SST operates on the open_clip layout (attention q/k/v concatenated into `in_proj`), so
+  experts are converted before merging.
 - **EMNIST note:** the FusionBench protocol uses the EMNIST *Letters* split.
 
 ## Citation
