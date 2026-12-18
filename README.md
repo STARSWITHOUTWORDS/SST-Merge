@@ -6,7 +6,7 @@
 [![arXiv](https://img.shields.io/badge/arXiv-2612.25108-b31b1b.svg)](https://arxiv.org/abs/2612.25108)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**[Yuxin Wu](https://github.com/starswithoutwords), [Hongteng Xu](https://scholar.google.com/)**
+**[Yuxin Wu](https://github.com/starswithoutwords), [Hongteng Xu](https://hongtengxu.github.io/)**
 Gaoling School of Artificial Intelligence, Renmin University of China
 
 Official implementation of our **AAAI-2027** paper.
@@ -19,19 +19,18 @@ Official implementation of our **AAAI-2027** paper.
 > degradation of earlier tasks as new ones arrive — by continually re-aligning the compact state it
 > keeps for every task into the current shared subspace.
 
-<!-- Add the paper figures before publishing: assets/intro.png (fig. 1) and assets/framework.png (fig. 2). -->
 <div align="center"><img src="assets/intro.png" width="85%" alt="SST vs. competitors on the 8-task continual benchmark"></div>
 
 ## Highlights
 
 - **Data-free & training-free.** Each expert is absorbed in one pass using closed-form linear algebra; no task data, no gradients, no test-time tuning.
 - **Oblivion-resistant.** State-matrix alignment keeps earlier tasks reconstructable as the stream grows; SST attains the best final accuracy in **every** evaluated setting and a **positive mean backward transfer**.
-- **Memory-bounded.** Storage grows linearly in the number of tasks with a small per-task increment (compact `r x r` state matrices), not by stockpiling checkpoints.
+- **Compact storage.** Storage grows linearly in the number of tasks with a small per-task increment (compact `r x r` state matrices), not by stockpiling checkpoints.
 - **Order-robust.** Accuracy varies little across arrival orders.
 
 ## Method
 
-For each tracked weight matrix SST maintains three sufficient statistics, updated online as experts arrive:
+For each tracked weight matrix SST maintains a small set of statistics, updated online as experts arrive:
 
 | statistic | meaning |
 |---|---|
@@ -39,10 +38,12 @@ For each tracked weight matrix SST maintains three sufficient statistics, update
 | `U, V` | rank-`r` principal subspaces of `S` (truncated SVD) |
 | `W_t` | a compact `r x r` state matrix per task, `W_t = Uᵀ Δ_t V` |
 
-When expert `T+1` arrives, `S` and its subspaces are recomputed and **all earlier state matrices are aligned** into the new basis via the change-of-basis rotations `L = U_newᵀ U_old`, `R = V_old V_newᵀ`:
+MLP layers additionally keep a small low-rank residual factor per task (the `R̃_t` term below).
+
+When expert `T+1` arrives, `S` and its subspaces are recomputed and **all earlier state matrices are aligned** into the new basis via the change-of-basis matrices `L = U_newᵀ U_old`, `R = V_newᵀ V_old`:
 
 ```
-W_t  <-  L W_t R          (state-matrix alignment — the core of oblivion resistance)
+W_t  <-  L W_t Rᵀ         (state-matrix alignment — the core of oblivion resistance)
 ```
 
 At inference the task-`t` vector is reconstructed data-free in closed form:
@@ -119,10 +120,10 @@ python -m scripts.aggregate
 Subset with environment variables, e.g. `METHODS="sst" MODELS="ViT-B-32" KS="8" bash scripts/run_all.sh`.
 For an offline HuggingFace cache, pass `LOCAL_CACHE=/path/to/hf_hub_cache`.
 
-## Ablations
+## Component ablations
 
-The SST component ablation (paper Table 3) toggles the state-matrix alignment and the reconstruction
-scheme via `--variant` (method `sst` only):
+`--variant` evaluates individual SST components (method `sst` only), using the same FusionBench experts
+as the main experiments:
 
 ```bash
 python -m scripts.reproduce_fusionbench --method sst --model ViT-B-32 --K 8 --seed 42 --variant no_align
@@ -136,6 +137,10 @@ python -m scripts.reproduce_fusionbench --method sst --model ViT-B-32 --K 8 --se
 | `direct` | reconstruct `U W_t Vᵀ` only (no base / β / centering) |
 | `base_only` | isotropic base shared by all tasks (no per-task term) |
 
+The ablation table in the paper (Table 3) is reported on the ISO/TSV checkpoints, not the FusionBench
+experts, so these numbers illustrate the same components under the main protocol rather than reproducing
+that table exactly.
+
 ## Repository layout
 
 ```
@@ -148,6 +153,7 @@ protocols/fusionbench/
 scripts/
   reproduce_fusionbench.py   run one cell (ACC + BWT in one pass)
   run_all.sh / aggregate.py  run the grid / build the tables
+  make_orderings.py          regenerate / verify orderings.json from base_ids
 configs/
   orderings.json      the 30 exact arrival orders (K x seed)
   base_ids.json       the 20 canonical dataset IDs (nested pools)

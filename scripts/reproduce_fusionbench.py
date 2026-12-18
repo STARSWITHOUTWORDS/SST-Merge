@@ -75,6 +75,9 @@ def main() -> int:
     ap.add_argument("--out-dir", default="results/fusionbench")
     a = ap.parse_args()
 
+    if a.variant != "full" and a.method != "sst":
+        ap.error("--variant applies to --method sst only (the baselines have no components to ablate)")
+
     orderings = json.load(open(ORDERINGS))
     datasets = orderings[str(a.K)][str(a.seed)]
     assert len(datasets) == a.K

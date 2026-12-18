@@ -153,7 +153,8 @@ class SST(ContinualMerger):
             min_dims[key] = mn
 
             sig = torch.linalg.svdvals(summed)                 # descending
-            cum_frac = torch.cumsum(sig, dim=0) / sig.sum().clamp(min=1e-12)
+            cum = torch.cumsum(sig, dim=0)
+            cum_frac = cum / cum[-1].clamp(min=1e-12)
             target = torch.tensor(self.eta, device=cum_frac.device, dtype=cum_frac.dtype)
             r_e = int(torch.searchsorted(cum_frac, target).item()) + 1
             r_energy[key] = max(self.r_min, min(r_e, mn))
@@ -223,7 +224,7 @@ class SST(ContinualMerger):
 
             r = self._rank_of(key, min(p.shape))
             U_all, _, V_all = torch.linalg.svd(self.running_sum[key], full_matrices=False)
-            U_new, V_new = U_all[:, :r], V_all[:r, :]
+            U_new, V_new = U_all[:, :r].clone(), V_all[:r, :].clone()
 
             if key not in self._U_basis:
                 W_1 = U_new.T @ p @ V_new.T
@@ -275,7 +276,8 @@ class SST(ContinualMerger):
         perp = p - U @ W @ V
         s = max(1, min(s, *perp.shape))
         Us, sig, Vs = torch.linalg.svd(perp, full_matrices=False)
-        return Us[:, :s].cpu(), sig[:s].cpu(), Vs[:s, :].cpu()
+        # offload to CPU with a compact copy (a slice would retain the full SVD storage)
+        return Us[:, :s].cpu().clone(), sig[:s].cpu().clone(), Vs[:s, :].cpu().clone()
 
     # Reconstruction
     def _reconstruct(self, key: str, task_idx: int) -> torch.Tensor:
