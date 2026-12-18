@@ -1,0 +1,16 @@
+# Core merging + reconstruction (SST and baselines)
+torch>=2.0
+numpy
+
+# open_clip CLIP backbones (pre-trained template) and expert loading
+open_clip_torch>=2.20
+safetensors>=0.4
+huggingface_hub>=0.20
+
+# FusionBench evaluation protocol (experts, TALL20 test sets, zero-shot heads)
+fusion_bench>=0.2.9
+datasets>=2.19
+transformers>=4.40
+
+# tests
+pytest>=7.0

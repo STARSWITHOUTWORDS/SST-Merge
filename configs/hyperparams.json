@@ -1,0 +1,17 @@
+{
+  "_comment": "SST and baseline hyperparameters. Identical across all 9 (backbone x K) settings; see the SST class defaults in sst/mergers/sst.py.",
+  "sst": {
+    "r_min": 8,
+    "eta": 0.95,
+    "budget_multiplier": 1.0,
+    "beta_0": 0.1,
+    "beta_max": 1.0,
+    "beta_fallback": 0.4,
+    "residual_ratio": 0.25,
+    "min_tracked_dim": 32
+  },
+  "ctall": {
+    "tall_mask_lambda": 0.4
+  },
+  "cemr": {}
+}
